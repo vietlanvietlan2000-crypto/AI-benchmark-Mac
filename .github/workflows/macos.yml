@@ -55,4 +55,4 @@ jobs:
       - name: Nhật ký Ollama khi lỗi
         if: failure()
         run: |
-          . /tmp/note.sh; note ollama tail -n 25 "$HOME/.ollama/logs/server.log"
+          . /tmp/note.sh; note ollama sh -c 'tail -n 25 results/ollama-serve.log "$HOME/.ollama/logs/"*.log; codesign -dv /Applications/Ollama.app 2>&1 | head -5; ls /Applications; pgrep -fl -i ollama'

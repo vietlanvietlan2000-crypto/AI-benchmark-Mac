@@ -100,12 +100,19 @@ def _to_native(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-def start_ollama() -> None:
+SERVE_LOG = mac.ROOT / "results" / "ollama-serve.log"
+
+
+def start_ollama(serve: bool = False) -> None:
+    """Mở Ollama.app. serve=True (hoặc không có app): chạy thẳng `ollama serve` ở nền, dùng khi app mở rồi mà server
+    không lên (vd. lần mở đầu app còn chờ người dùng bấm qua màn hình chào). App mở sau đó sẽ dùng chung server này."""
     app, exe = mac.app("Ollama"), ollama_exe()
-    if app:
+    if app and not serve:
         subprocess.run(["open", "-a", str(app)], capture_output=True)
     elif exe:
-        subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        SERVE_LOG.parent.mkdir(exist_ok=True)
+        with SERVE_LOG.open("w") as log:
+            subprocess.Popen([exe, "serve"], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
     else:
         raise RuntimeError("Chưa cài Ollama. Tải tại https://ollama.com/download rồi chạy lại.")
 
@@ -144,13 +151,15 @@ class Ollama:
         start_ollama()
         o = Ollama()
         try:
-            for _ in range(30):
+            for i in range(45):
                 await asyncio.sleep(1)
                 if await o.is_up():
                     return
+                if i == 19:
+                    start_ollama(serve=True)
         finally:
             await o.close()
-        raise RuntimeError("Đã mở Ollama nhưng server chưa trả lời sau 30 giây")
+        raise RuntimeError("Đã mở Ollama nhưng server chưa trả lời sau 45 giây")
 
     async def load(self, model: str, ctx: int | None = None) -> None:
         """Nạp model vào bộ nhớ với ngữ cảnh ctx (mặc định: ngữ cảnh đã chọn trước đó cho model này)."""

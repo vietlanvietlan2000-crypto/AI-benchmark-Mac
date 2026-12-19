@@ -90,7 +90,8 @@ def gpu_info() -> dict[str, Any]:
     cores, now = mac.gpu_cores(), _once()
     return {"name": name + (f" ({cores}-core GPU)" if cores else ""), "vram_total_mb": total,
             "vram_used_mb": round(now["ram"]) if now.get("ram") else mac.ram_used_mb(), "usable_mb": mac.gpu_limit_mb(),
-            "driver": "macOS " + mac.macos_version(), "power_w": now.get("power"), "unified": True,
+            "driver": "macOS " + mac.macos_version(), "power_w": now.get("power") or None,  # 0 W: máy ảo không cho đọc
+             "unified": True,
             "sensors": "macmon" if macmon_cmd() else "ioreg"}
 
 

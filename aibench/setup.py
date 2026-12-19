@@ -199,7 +199,10 @@ def check_ollama() -> bool:
     if not ollama_up():
         info(L("Đang mở Ollama...", "Starting Ollama..."))
         start_ollama()
-        wait_for(ollama_up, 60, L("Đang chờ Ollama", "Waiting for Ollama"))
+        if not wait_for(ollama_up, 20, L("Đang chờ Ollama", "Waiting for Ollama")):
+            info(L("Ứng dụng Ollama chưa bật server, đang bật trực tiếp...", "The Ollama app has not started its server; starting it directly..."))
+            start_ollama(serve=True)
+            wait_for(ollama_up, 40, L("Đang chờ Ollama", "Waiting for Ollama"))
     if ollama_up():
         ok(L("Ollama đang chạy", "Ollama is running"))
         return True
