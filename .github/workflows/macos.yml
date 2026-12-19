@@ -12,7 +12,7 @@ jobs:
     env:
       AIBENCH_DIR: /Users/runner/AI Bench Mac
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Cài bằng install.sh
         run: AIBENCH_SOURCE="$PWD" AIBENCH_NO_SETUP=1 bash install.sh
       - name: Chạy lại install.sh (cập nhật, giữ dữ liệu)
@@ -20,24 +20,39 @@ jobs:
           mkdir -p "$AIBENCH_DIR/results" && echo '{}' > "$AIBENCH_DIR/results/giu-lai.json"
           AIBENCH_SOURCE="$PWD" AIBENCH_NO_SETUP=1 bash install.sh
           test -f "$AIBENCH_DIR/results/giu-lai.json" && rm "$AIBENCH_DIR/results/giu-lai.json"
+      # note: in kết quả ra phần chú thích của lượt chạy để xem được mà không cần đăng nhập
+      - name: Hàm ghi chú
+        run: |
+          cat > /tmp/note.sh <<'EOF'
+          export PATH="$HOME/.local/bin:$PATH"; cd "$AIBENCH_DIR"
+          note() { local t="$1" c=0; shift; "$@" >/tmp/o.txt 2>&1 || c=$?; cat /tmp/o.txt
+            echo "::notice title=$t (mã thoát $c)::$(tail -c 3500 /tmp/o.txt | python3 -c 'import sys; print(sys.stdin.read().replace("%","%25").replace("\r","").replace("\n","%0A"))')"; return $c; }
+          ai() { uv run --no-sync python -m aibench "$@"; }
+          EOF
       - name: Cảm biến
         run: |
-          cd "$AIBENCH_DIR" && export PATH="$HOME/.local/bin:$PATH"
-          uv run --no-sync python -m aibench sensors
+          . /tmp/note.sh; note sensors ai sensors
           uv run --no-sync python -c "from aibench import mac; print(mac.ram_used_mb(), mac.gpu_load(), mac.power_source()); assert mac.ram_used_mb() and mac.chip() and mac.gpu_limit_mb()"
-      - name: Trình cài đặt (Ollama + model)
-        run: |
-          cd "$AIBENCH_DIR" && export PATH="$HOME/.local/bin:$PATH"
-          uv run --no-sync python -m aibench setup --yes --runtime ollama --lang vi
-          test -x "$HOME/Desktop/AI Bench Mac.command"
-      - name: Benchmark thật
-        run: |
-          cd "$AIBENCH_DIR" && export PATH="$HOME/.local/bin:$PATH"
-          M=$(uv run --no-sync python -m aibench models | awk '/vlm/{print $NF; exit}'); test -n "$M"
-          uv run --no-sync python -m aibench run gpu_benchmark -p model="$M" -p runs=1 -p max_tokens=32 -p concurrency=1
-          uv run --no-sync python -m aibench run vision_benchmark -p model="$M" -p runs=1 -p resolutions=448
       - name: Giao diện web qua run.command
         run: |
           ("$AIBENCH_DIR/run.command" </dev/null >/tmp/app.log 2>&1 &)
-          for i in $(seq 40); do curl -sf http://127.0.0.1:8775/api/status && break; sleep 2; done
-          curl -sf http://127.0.0.1:8775/ | grep -q "AI Bench Mac"; curl -sf http://127.0.0.1:8775/api/results | head -c 600; cat /tmp/app.log
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8775/api/status >/tmp/st.json && break; sleep 2; done
+          . /tmp/note.sh; note web cat /tmp/st.json /tmp/app.log
+          curl -sf http://127.0.0.1:8775/ | grep "AI Bench Mac" >/dev/null
+      - name: Trình cài đặt (Ollama + model)
+        run: |
+          . /tmp/note.sh; note setup ai setup --yes --runtime ollama --lang vi
+          test -x "$HOME/Desktop/AI Bench Mac.command"
+      - name: Benchmark GPU
+        run: |
+          . /tmp/note.sh; note models ai models
+          M=$(awk '/vlm/{print $NF; exit}' /tmp/o.txt); test -n "$M"; echo "M=$M" >> "$GITHUB_ENV"
+          note gpu ai run gpu_benchmark -p model="$M" -p runs=1 -p max_tokens=32 -p concurrency=1
+      - name: Benchmark hình ảnh
+        if: ${{ !cancelled() && env.M != '' }}
+        run: |
+          . /tmp/note.sh; note vision ai run vision_benchmark -p model="$M" -p runs=1 -p resolutions=448
+      - name: Nhật ký Ollama khi lỗi
+        if: failure()
+        run: |
+          . /tmp/note.sh; note ollama tail -n 25 "$HOME/.ollama/logs/server.log"
