@@ -1,0 +1,43 @@
+# Cài và chạy thử trên máy macOS chip Apple thật của GitHub (máy ảo: không có nhiệt độ / công suất, GPU rất yếu).
+name: macOS
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    env:
+      AIBENCH_DIR: /Users/runner/AI Bench Mac
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài bằng install.sh
+        run: AIBENCH_SOURCE="$PWD" AIBENCH_NO_SETUP=1 bash install.sh
+      - name: Chạy lại install.sh (cập nhật, giữ dữ liệu)
+        run: |
+          mkdir -p "$AIBENCH_DIR/results" && echo '{}' > "$AIBENCH_DIR/results/giu-lai.json"
+          AIBENCH_SOURCE="$PWD" AIBENCH_NO_SETUP=1 bash install.sh
+          test -f "$AIBENCH_DIR/results/giu-lai.json" && rm "$AIBENCH_DIR/results/giu-lai.json"
+      - name: Cảm biến
+        run: |
+          cd "$AIBENCH_DIR" && export PATH="$HOME/.local/bin:$PATH"
+          uv run --no-sync python -m aibench sensors
+          uv run --no-sync python -c "from aibench import mac; print(mac.ram_used_mb(), mac.gpu_load(), mac.power_source()); assert mac.ram_used_mb() and mac.chip() and mac.gpu_limit_mb()"
+      - name: Trình cài đặt (Ollama + model)
+        run: |
+          cd "$AIBENCH_DIR" && export PATH="$HOME/.local/bin:$PATH"
+          uv run --no-sync python -m aibench setup --yes --runtime ollama --lang vi
+          test -x "$HOME/Desktop/AI Bench Mac.command"
+      - name: Benchmark thật
+        run: |
+          cd "$AIBENCH_DIR" && export PATH="$HOME/.local/bin:$PATH"
+          M=$(uv run --no-sync python -m aibench models | awk '/vlm/{print $NF; exit}'); test -n "$M"
+          uv run --no-sync python -m aibench run gpu_benchmark -p model="$M" -p runs=1 -p max_tokens=32 -p concurrency=1
+          uv run --no-sync python -m aibench run vision_benchmark -p model="$M" -p runs=1 -p resolutions=448
+      - name: Giao diện web qua run.command
+        run: |
+          ("$AIBENCH_DIR/run.command" </dev/null >/tmp/app.log 2>&1 &)
+          for i in $(seq 40); do curl -sf http://127.0.0.1:8775/api/status && break; sleep 2; done
+          curl -sf http://127.0.0.1:8775/ | grep -q "AI Bench Mac"; curl -sf http://127.0.0.1:8775/api/results | head -c 600; cat /tmp/app.log

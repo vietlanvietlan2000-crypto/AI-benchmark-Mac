@@ -1,0 +1,28 @@
+{
+  "_note": "Model goi y khi cai dat. size_gb = dung luong tai ve (GiB). vision = chay duoc ca 3 bai test. Them / bot model tai day.",
+  "ollama": [
+    {"key": "qwen3-vl:2b-instruct", "size_gb": 1.8, "vision": true},
+    {"key": "qwen3-vl:4b-instruct", "size_gb": 3.1, "vision": true},
+    {"key": "gemma3:4b", "size_gb": 3.1, "vision": true},
+    {"key": "gemma4:e2b", "size_gb": 4.3, "vision": true},
+    {"key": "qwen3:8b", "size_gb": 4.9, "vision": false},
+    {"key": "qwen3-vl:8b-instruct", "size_gb": 5.8, "vision": true},
+    {"key": "gemma4:e4b", "size_gb": 6.1, "vision": true},
+    {"key": "gemma4:12b", "size_gb": 7.5, "vision": true},
+    {"key": "gpt-oss:20b", "size_gb": 12.9, "vision": false},
+    {"key": "gemma3:27b", "size_gb": 16.2, "vision": true},
+    {"key": "gpt-oss:120b", "size_gb": 61.0, "vision": false}
+  ],
+  "lmstudio": [
+    {"key": "qwen/qwen3.5-2b", "size_gb": 2.0, "vision": true},
+    {"key": "qwen/qwen3.5-4b", "size_gb": 3.75, "vision": true},
+    {"key": "google/gemma-4-e2b", "size_gb": 4.2, "vision": true},
+    {"key": "google/gemma-4-e4b", "size_gb": 5.9, "vision": true},
+    {"key": "qwen/qwen3.5-9b", "size_gb": 7.0, "vision": true},
+    {"key": "google/gemma-4-12b-qat", "size_gb": 7.4, "vision": true},
+    {"key": "openai/gpt-oss-20b", "size_gb": 11.3, "vision": false},
+    {"key": "google/gemma-4-26b-a4b", "size_gb": 15.6, "vision": true},
+    {"key": "qwen/qwen3.8-27b", "size_gb": 16.5, "vision": true},
+    {"key": "openai/gpt-oss-120b", "size_gb": 59.0, "vision": false}
+  ]
+}

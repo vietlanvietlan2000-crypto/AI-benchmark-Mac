@@ -1,0 +1,16 @@
+# Môi trường và file tạm
+.venv/
+__pycache__/
+.claude/
+.DS_Store
+# macmon do install.sh tải về
+tools/
+# Dữ liệu riêng của từng máy
+results/
+runtime.json
+# Link Apps Script và khóa bí mật để đẩy kết quả lên Google Drive
+cloud.json
+Invoice_Ana/Ket qua/
+# Hóa đơn thật không đưa lên GitHub; chỉ giữ bộ hóa đơn mẫu
+Invoice_Ana/Raw_invoice/*
+!Invoice_Ana/Raw_invoice/HoaDon_Mau_*.png
